@@ -1,0 +1,13 @@
+split,auroc,auprc,f1,brier,n,pos,model,task
+train,1.0,1.0,1.0,0.0,15696,8783,LR_L1_gene_meta,task1_current
+val,1.0,1.0,1.0,0.0,1816,1302,LR_L1_gene_meta,task1_current
+test,1.0,1.0,1.0,0.0,280,231,LR_L1_gene_meta,task1_current
+geo_holdout,1.0,1.0,1.0,0.0,471,154,LR_L1_gene_meta,task1_current
+lineage_holdout,1.0,1.0,1.0,0.0,38,37,LR_L1_gene_meta,task1_current
+train,1.0,1.0,0.9971,0.0072,15696,8783,RF_gene_meta,task1_current
+val,0.998,0.9992,0.98,0.0196,1816,1302,RF_gene_meta,task1_current
+test,0.9996,0.9999,0.9878,0.0114,280,231,RF_gene_meta,task1_current
+geo_holdout,0.9998,0.9995,0.9976,0.0146,471,154,RF_gene_meta,task1_current
+lineage_holdout,1.0,1.0,1.0,0.0176,38,37,RF_gene_meta,task1_current
+val,0.7257,0.759,0.5946,0.2276,485,223,LR_forecast_baseline,task2_future
+val,0.7527,0.7701,0.6532,0.2018,485,223,RF_forecast_baseline,task2_future

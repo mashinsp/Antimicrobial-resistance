@@ -1,0 +1,7 @@
+edge_type,n_edges,src_type,dst_type,relation
+isolate__carries__gene_family,57774,isolate,gene_family,carries
+isolate__is_st__sequence_type,17603,isolate,sequence_type,is_st
+isolate__sampled_year__time_bin,18127,isolate,time_bin,sampled_year
+isolate__from_country__country,17685,isolate,country,from_country
+gene_family__co_occurs__gene_family,20,gene_family,gene_family,co_occurs
+isolate__hgt_candidate__isolate,89938,isolate,isolate,hgt_candidate

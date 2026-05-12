@@ -1,0 +1,170 @@
+# AMR Forecasting Pipeline Configuration
+# K. pneumoniae · Carbapenem resistance · Temporal pan-genome graph
+# ---------------------------------------------------------------
+
+project:
+  name: kp_carbapenem_amr_forecast
+  organism: Klebsiella pneumoniae
+  target_drug_class: carbapenem
+  version: "0.1.0"
+
+paths:
+  raw_ncbi_isolates: data/raw/isolates.csv
+  raw_bvbrc_genomes: data/raw/BVBRC_genome_3_.csv
+  processed_dir: data/processed/
+  splits_dir: data/splits/
+  assemblies_dir: data/raw/assemblies/
+  unitig_dir: data/processed/unitigs/
+  graph_dir: data/processed/graphs/
+
+quality_filters:
+  checkm_completeness_min: 90.0       # percent
+  checkm_contamination_max: 5.0       # percent
+  contig_count_max: 500               # discard highly fragmented assemblies
+  genome_size_min_bp: 4_000_000
+  genome_size_max_bp: 8_000_000
+  collection_year_min: 2010           # enough temporal depth, before this is sparse
+  collection_year_max: 2025
+  require_assembly_accession: true
+  require_amr_genotypes: true
+
+# ── AMR label definitions ──────────────────────────────────────
+# Gene presence is counted only for COMPLETE and POINT entries.
+# PARTIAL / PARTIAL_END_OF_CONTIG / MISTRANSLATION are flagged
+# but excluded from primary binary labels (kept as soft features).
+
+resistance_genes:
+  carbapenem:                         # PRIMARY TARGET LABEL
+    - blaKPC
+    - blaNDM
+    - blaOXA-48
+    - blaOXA-232
+    - blaOXA-244
+    - blaOXA-245
+    - blaVIM
+    - blaIMP
+  esbl_cephalosporin:                 # SECONDARY LABEL
+    - blaCTX-M
+    - blaSHV
+    - blaTEM
+    - blaDHA
+    - blaCMY
+  fluoroquinolone:
+    - gyrA
+    - parC
+    - qnr
+    - oqxA
+    - oqxB
+  aminoglycoside:
+    - aac
+    - aph
+    - aadA
+    - armA
+  colistin:
+    - mcr
+  other_beta_lactam:
+    - blaOXA   # non-carbapenem OXA types
+    - blaLAP
+    - ampC
+
+amr_include_suffixes:                 # suffixes to trust for binary label
+  - COMPLETE
+  - POINT
+amr_exclude_suffixes:
+  - PARTIAL
+  - PARTIAL_END_OF_CONTIG
+  - MISTRANSLATION
+  - HMM
+
+# ── Temporal split strategy ─────────────────────────────────────
+# Uses isolation year (Collection Year from BVBRC,
+# or parsed from Create date in NCBI isolates).
+# NO random splitting — strictly chronological.
+
+splits:
+  train_end_year: 2021                # inclusive — train on ≤ 2021
+  val_start_year: 2022
+  val_end_year: 2023                  # inclusive
+  test_start_year: 2024               # test on 2024–2025
+
+  # Geographic holdout: completely withheld during training
+  geo_holdout_countries:
+    - Norway                          # high-quality surveillance, distinct epidemiology
+    - Singapore                       # Southeast Asian lineages
+    - South Africa                    # LMIC representation
+
+  # Lineage holdout: hold out dominant CRE clone for strict generalisation test
+  lineage_holdout_st: [258, 11]
+
+# ── Feature sets ────────────────────────────────────────────────
+features:
+  amr_gene_binary: true              # one-hot per gene family (from AMR genotype strings)
+  mlst_st: true                      # sequence type as categorical node feature
+  genome_size: true
+  gc_content: true
+  contig_count: true
+  isolation_source_category: true    # blood / urine / respiratory / environmental / other
+  host_category: true                # human / animal / environmental
+  collection_year: true
+  isolation_country: true
+
+# ── Evaluation metrics ───────────────────────────────────────────
+evaluation:
+  primary_metrics:
+    - auroc
+    - auprc
+    - f1_macro
+    - brier_score
+  calibration:
+    - expected_calibration_error
+    - reliability_diagram
+  temporal_metrics:
+    - auroc_per_year
+    - drift_score               # performance degradation over time
+  holdout_metrics:
+    - geo_holdout_auroc
+    - lineage_holdout_auroc
+
+# ── Baseline models ──────────────────────────────────────────────
+baselines:
+  - name: logistic_regression_gene_pa
+    features: [amr_gene_binary]
+    notes: "gene presence/absence only — closest to rule-based WGS interpretation"
+  - name: xgboost_gene_pa
+    features: [amr_gene_binary, mlst_st, genome_size, gc_content]
+    notes: "standard ML baseline used in published AMR papers"
+  - name: logistic_regression_snp
+    features: [snp_matrix]
+    notes: "SNP-only — requires Snippy alignment step"
+  - name: unitig_logistic_l1
+    features: [unitig_matrix]
+    notes: "pan-genome unitig baseline — pyseer-style"
+  - name: unitig_xgboost
+    features: [unitig_matrix]
+    notes: "strong non-GNN unitig baseline"
+
+# ── Graph construction ───────────────────────────────────────────
+graph:
+  node_types:
+    - isolate
+    - gene_family
+    - plasmid_type
+    - sequence_type          # MLST ST
+    - time_bin               # yearly
+    - country
+  edge_types:
+    - isolate_carries_gene       # isolate → gene_family
+    - isolate_carries_plasmid    # isolate → plasmid_type (from PlasmidFinder)
+    - isolate_is_st              # isolate → sequence_type
+    - isolate_sampled_year       # isolate → time_bin
+    - isolate_from_country       # isolate → country
+    - st_precedes_st             # temporal lineage edge (same ST, consecutive years)
+    - gene_co_occurs             # gene_family ↔ gene_family (Jaccard ≥ 0.3)
+    - hgt_candidate              # weak-label transfer edge (plasmid sharing + phylo discordance)
+  mash_distance_threshold: 0.05    # for lineage-proximity edges between isolates
+
+# ── Runtime ─────────────────────────────────────────────────────
+runtime:
+  random_seed: 42
+  n_jobs: 4
+  log_level: INFO

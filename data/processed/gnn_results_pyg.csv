@@ -1,0 +1,13 @@
+split,task,n,pos,auroc,auprc,f1,brier,threshold
+train,task1_current,15581,8670,0.6467,0.5906,0.7541,0.1591,0.05
+train,task2_future,6911,4236,0.5039,0.6054,0.5093,0.3367,0.2
+val,task1_current,1816,1302,0.7117,0.7822,0.838,0.1284,0.05
+val,task2_future,514,252,0.4211,0.4336,0.4509,0.3054,0.2
+test,task1_current,260,211,0.7228,0.8279,0.9006,0.1106,0.05
+test,task2_future,49,0,,,0.2222,0.1829,0.2
+test_no_lineage,task1_current,222,174,0.7161,0.7993,0.8953,0.1119,0.05
+test_no_lineage,task2_future,48,0,,,0.2258,0.1817,0.2
+geo_holdout,task1_current,470,153,0.6034,0.3675,0.5742,0.2264,0.05
+geo_holdout,task2_future,317,175,0.6182,0.6251,0.6098,0.3,0.2
+lineage_holdout,task1_current,38,37,1.0,1.0,1.0,0.1031,0.05
+lineage_holdout,task2_future,1,0,,,0.0,0.2426,0.2
